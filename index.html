@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>NúkkEásy Pakasir</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="description" content="Sistem qris otomatis untuk pembayaran cepat dan aman.">
+
+<!-- Open Graph -->
+<meta property="og:title" content="Núkk Pakasir">
+<meta property="og:description" content="Sistem qris otomatis untuk pembayaran cepat dan aman.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qrispakasir.nukk.my.id">
+<meta property="og:image" content="https://risrfgvolfxuavpsmfjn.supabase.co/storage/v1/object/public/uploads/1774592508009-gkq20s4h.jpg">
+<meta property="og:image:secure_url" content="https://risrfgvolfxuavpsmfjn.supabase.co/storage/v1/object/public/uploads/1774592508009-gkq20s4h.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Núkk Pakasir">
+<meta name="twitter:description" content="Sistem qris otomatis untuk pembayaran cepat dan aman.">
+<meta name="twitter:image" content="https://risrfgvolfxuavpsmfjn.supabase.co/storage/v1/object/public/uploads/1774592508009-gkq20s4h.jpg">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #0f172a, #020617);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.card {
+  transition: all 0.8s ease;
+  opacity: 1;
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.05);
+  padding: 25px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid #1e3a8a;
+  background: #020617;
+  color: white;
+}
+
+input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.loading {
+  text-align: center;
+  margin-top: 10px;
+  opacity: 0;
+  transition: 0.3s;
+}
+
+.loading.show {
+  opacity: 1;
+}
+
+.qr-box {
+  background: white;
+  padding: 12px;
+  border-radius: 16px;
+  margin-top: 20px;
+}
+
+.detail {
+  background: rgba(2,6,23,0.8);
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 14px;
+}
+
+.cancel {
+  background: linear-gradient(135deg, dodgerblue, dodgerblue);
+}
+
+#toastContainer {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+}
+
+.toast {
+  background: rgba(30, 41, 59, 0.95);
+  color: white;
+  padding: 14px 18px;
+  margin-top: 10px;
+  border-radius: 12px;
+  min-width: 250px;
+  max-width: 320px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.3s, opacity 0.3s;
+  opacity: 0;
+  transform: translateX(100%);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.toast.success {
+  border-left: 4px solid dodgerblue;
+}
+
+.toast.error {
+  border-left: 4px solid #ef4444;
+}
+
+/* tombol kiri atas */
+#helpBtn {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px 14px;
+  border-radius: 999px;
+
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+
+  cursor: pointer;
+  z-index: 9999;
+
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+  transition: 0.2s ease;
+}
+
+#helpOverlay {
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(10px);
+  background: rgba(0,0,0,0.6);
+
+  display: none;
+  justify-content: center;
+  align-items: center;
+
+  z-index: 9998;
+}
+
+#helpOverlay.show {
+  display: flex;
+}
+
+#helpBtn svg {
+  flex-shrink: 0;
+}
+
+.helpText {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* box isi */
+.helpBox {
+  background: #020617;
+  padding: 25px;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 350px;
+  position: relative;
+  text-align: left;
+}
+
+.closeBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+
+  width: 52px;
+  height: 52px;
+
+  background: dodgerblue;
+  border: none;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+.closeBtn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+
+.statusBox {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(2,6,23,0.8);
+  text-align: center;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.status-waiting { border-left: 4px solid dodgerblue; }
+.status-success { border-left: 4px solid dodgerblue; }
+.status-expired { border-left: 4px solid dodgerblue; }
+.status-cancel { border-left: 4px solid dodgerblue; }
+
+#loadingScreen {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #0f172a, #020617);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 99999;
+  transition: all 0.8s ease;
+}
+
+.loader {
+  width: 60px;
+  height: 60px;
+  border: 5px solid rgba(255,255,255,0.1);
+  border-top: 5px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 15px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.fade-out {
+  opacity: 0;
+  transform: scale(1.1);
+  pointer-events: none;
+}
+
+
+
+.btn-with-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-with-icon svg {
+  flex-shrink: 0;
+}
+
+.title-with-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.title-with-svg svg {
+  flex-shrink: 0;
+}
+
+.extraBox {
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: 0.3s ease;
+}
+
+.descBox {
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 10px;
+  border: 1px dashed rgba(255,255,255,0.2);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.extraBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+
+  color: white;
+  transition: 0.2s;
+}
+
+.extraBtn:hover {
+  transform: scale(1.03);
+}
+
+.extraBtn.wa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 12px;
+  border-radius: 10px;
+
+  background: #111827;   /* 🔥 SAMA PERSIS SHOP PANEL */
+  color: white;
+
+  text-decoration: none;
+  font-weight: 600;
+
+  transition: 0.2s;
+}
+
+.extraBtn.wa:hover {
+  background: black;
+  transform: translateY(-2px);
+}
+
+.extraBtn.wa svg {
+  width: 17px;
+  height: 17px;
+}
+
+.extraBtn.shop-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #111827;
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.extraBtn.shop-panel svg {
+  flex-shrink: 0;
+}
+
+.closeBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px; /* bikin tombol lebih besar */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.closeBtn svg {
+  width: 30px;
+  height: 30px;
+}
+
+.closeBtn svg {
+  width: 30px;
+  height: 30px;
+  fill: dodgerblue;
+}
+</style>
+</head>
+
+<body>
+
+<div id="loadingScreen">
+  <div class="loader"></div>
+  <h3 id="loadingText">Memuat<span id="dots">.</span></h3>
+</div>
+
+<div id="helpBtn" onclick="openHelp()">
+  
+  <svg width="20" height="20" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <path d="M917.333333 512c-12.8 0-21.333333 8.533333-21.333333 21.333333v85.333334c0 12.8 8.533333 21.333333 21.333333 21.333333s21.333333-8.533333 21.333334-21.333333v-85.333334c0-12.8-8.533333-21.333333-21.333334-21.333333z" fill="white"/>
+    <path d="M902.4 433.066667c-4.266667 4.266667-6.4 8.533333-6.4 14.933333 0 2.133333 0 6.4 2.133333 8.533333s2.133333 4.266667 4.266667 6.4c4.266667 4.266667 10.666667 6.4 14.933333 6.4h4.266667c2.133333 0 2.133333 0 4.266667-2.133333 2.133333 0 2.133333-2.133333 4.266666-2.133333s2.133333-2.133333 4.266667-2.133334c2.133333-2.133333 4.266667-4.266667 4.266667-6.4V448c0-6.4-2.133333-10.666667-6.4-14.933333-8.533333-8.533333-21.333333-8.533333-29.866667 0z" fill="white"/>
+    <path d="M938.666667 298.666667c0-2.133333 0-4.266667-2.133334-8.533334-2.133333-2.133333-2.133333-4.266667-4.266666-6.4l-256-256c-2.133333-2.133333-4.266667-4.266667-6.4-4.266666-2.133333-2.133333-6.4-2.133333-8.533334-2.133334H213.333333C142.933333 21.333333 85.333333 78.933333 85.333333 149.333333v725.333334c0 70.4 57.6 128 128 128h597.333334c70.4 0 128-57.6 128-128v-170.666667c0-12.8-8.533333-21.333333-21.333334-21.333333s-21.333333 8.533333-21.333333 21.333333v170.666667c0 46.933333-38.4 85.333333-85.333333 85.333333H213.333333c-46.933333 0-85.333333-38.4-85.333333-85.333333V149.333333c0-46.933333 38.4-85.333333 85.333333-85.333333h426.666667v128c0 70.4 57.6 128 128 128h128v42.666667c0 12.8 8.533333 21.333333 21.333333 21.333333s21.333333-8.533333 21.333334-21.333333v-64z" fill="white"/>
+    <path d="M682.666667 192V93.866667l183.466666 183.466666H768c-46.933333 0-85.333333-38.4-85.333333-85.333333z" fill="white"/>
+    <path d="M234.666667 298.666667h277.333333c12.8 0 21.333333-8.533333 21.333333-21.333334s-8.533333-21.333333-21.333333-21.333333H234.666667c-12.8 0-21.333333 8.533333-21.333334 21.333333s8.533333 21.333333 21.333334 21.333334z" fill="white"/>
+    <path d="M768 490.666667H234.666667c-12.8 0-21.333333 8.533333-21.333334 21.333333s8.533333 21.333333 21.333334 21.333333h533.333333c12.8 0 21.333333-8.533333 21.333333-21.333333s-8.533333-21.333333-21.333333-21.333333z" fill="white"/>
+    <path d="M768 725.333333H234.666667c-12.8 0-21.333333 8.533333-21.333334 21.333334s8.533333 21.333333 21.333334 21.333333h533.333333c12.8 0 21.333333-8.533333 21.333333-21.333333s-8.533333-21.333333-21.333333-21.333334z" fill="white"/>
+  </svg>
+
+  <span class="helpText">Cara Gunakan Website</span>
+</div>
+
+<div id="helpOverlay" class="hidden">
+  <div class="helpBox">
+<button class="closeBtn" onclick="closeHelp()" aria-label="Close">
+ <svg height="32" width="32" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+    <path d="M256,0C114.844,0,0,114.844,0,256s114.844,256,256,256s256-114.844,256-256S397.156,0,256,0z M358.625,313.375
+    c12.5,12.492,12.5,32.758,0,45.25C352.383,364.875,344.188,368,336,368s-16.383-3.125-22.625-9.375L256,301.25l-57.375,57.375
+    C192.383,364.875,184.188,368,176,368s-16.383-3.125-22.625-9.375c-12.5-12.492-12.5-32.758,0-45.25L210.75,256l-57.375-57.375
+    c-12.5-12.492-12.5-32.758,0-45.25c12.484-12.5,32.766-12.5,45.25,0L256,210.75l57.375-57.375c12.484-12.5,32.766-12.5,45.25,0
+    c12.5,12.492,12.5,32.758,0,45.25L301.25,256L358.625,313.375z"/>
+  </svg>
+</button>
+    <h3>Cara Menggunakan</h3>
+    <p>
+      1. Masukkan nominal pembayaran<br><br>
+      2. Klik tombol "Create Qris"<br><br>
+      3. Scan qris yang muncul<br><br>
+      4. Tunggu hingga status berhasil<br><br>
+      5. Jika batal, klik tombol cancel
+    </p>
+  </div>
+  
+  
+  
+</div>
+
+<div id="toastContainer"></div>
+
+<div class="card layout">
+
+<h2 class="title-with-svg">
+  <svg width="22" height="22" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 8.5H8.5V12M14 8.5H15M12 14.5H8M11 11.5H14.5V15M3 3.5H4M11 3.5H12M3 11.5H4M1.5 0.5H5.5C6.05228 0.5 6.5 0.947715 6.5 1.5V5.5C6.5 6.05228 6.05228 6.5 5.5 6.5H1.5C0.947715 6.5 0.5 6.05228 0.5 5.5V1.5C0.5 0.947715 0.947715 0.5 1.5 0.5ZM9.5 0.5H13.5C14.0523 0.5 14.5 0.947715 14.5 1.5V5.5C14.5 6.05228 14.0523 6.5 13.5 6.5H9.5C8.94772 6.5 8.5 6.05228 8.5 5.5V1.5C8.5 0.947715 8.94772 0.5 9.5 0.5ZM1.5 8.5H5.5C6.05228 8.5 6.5 8.94772 6.5 9.5V13.5C6.5 14.0523 6.0523 14.5 5.5 14.5H1.5C0.947715 14.5 0.5 14.0523 0.5 13.5V9.5C0.5 8.94772 0.947715 8.5 1.5 8.5Z" stroke="white" />
+  </svg>
+  
+  <span>Núkk Pakasir Qris</span>
+</h2>
+
+<div id="inputBox">
+  <input type="number" id="amount" placeholder="Contoh: 50000" min="1000">
+  <button onclick="createQRIS()" class="btn-with-icon">
+  <svg width="18" height="18" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 8.5H8.5V12M14 8.5H15M12 14.5H8M11 11.5H14.5V15M3 3.5H4M11 3.5H12M3 11.5H4M1.5 0.5H5.5C6.05228 0.5 6.5 0.947715 6.5 1.5V5.5C6.5 6.05228 6.05228 6.5 5.5 6.5H1.5C0.947715 6.5 0.5 6.05228 0.5 5.5V1.5C0.5 0.947715 0.947715 0.5 1.5 0.5ZM9.5 0.5H13.5C14.0523 0.5 14.5 0.947715 14.5 1.5V5.5C14.5 6.05228 14.0523 6.5 13.5 6.5H9.5C8.94772 6.5 8.5 6.05228 8.5 5.5V1.5C8.5 0.947715 8.94772 0.5 9.5 0.5ZM1.5 8.5H5.5C6.05228 8.5 6.5 8.94772 6.5 9.5V13.5C6.5 14.0523 6.0523 14.5 5.5 14.5H1.5C0.947715 14.5 0.5 14.0523 0.5 13.5V9.5C0.5 8.94772 0.947715 8.5 1.5 8.5Z" stroke="white" />
+  </svg>
+  <span>Create Qris</span>
+</button>
+</div>
+
+<div id="extraBox" class="extraBox">
+
+  <div class="descBox">
+    Sistem qris otomatis untuk pembayaran cepat dan aman.
+  </div>
+
+
+<a href="https://whatsapp.com/channel/0029Vb6hL9pGufJ38JTojQ3e" target="_blank" class="extraBtn wa">
+
+  <!-- 🔥 SVG WHATSAPP (VERSI BARU KAMU) -->
+  <svg class="wa-icon" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <g fill="currentColor" fill-rule="evenodd">
+      <g transform="translate(-300,-7599)">
+        <g transform="translate(56,160)">
+          <path d="M259.821,7453.12124 C259.58,7453.80344 258.622,7454.36761 257.858,7454.53266 C257.335,7454.64369 256.653,7454.73172 254.355,7453.77943 C251.774,7452.71011 248.19,7448.90097 248.19,7446.36621 C248.19,7445.07582 248.934,7443.57337 250.235,7443.57337 C250.861,7443.57337 250.999,7443.58538 251.205,7444.07952 C251.446,7444.6617 252.034,7446.09613 252.104,7446.24317 C252.393,7446.84635 251.81,7447.19946 251.387,7447.72462 C251.252,7447.88266 251.099,7448.05372 251.27,7448.3478 C251.44,7448.63589 252.028,7449.59418 252.892,7450.36341 C254.008,7451.35771 254.913,7451.6748 255.237,7451.80984 C255.478,7451.90987 255.766,7451.88687 255.942,7451.69881 C256.165,7451.45774 256.442,7451.05762 256.724,7450.6635 C256.923,7450.38141 257.176,7450.3464 257.441,7450.44643 C257.62,7450.50845 259.895,7451.56477 259.991,7451.73382 C260.062,7451.85686 260.062,7452.43903 259.821,7453.12124 M254.002,7439 L253.997,7439 L253.997,7439 C248.484,7439 244,7443.48535 244,7449 C244,7451.18666 244.705,7453.21526 245.904,7454.86076 L244.658,7458.57687 L248.501,7457.3485 C250.082,7458.39482 251.969,7459 254.002,7459 C259.515,7459 264,7454.51465 264,7449 C264,7443.48535 259.515,7439 254.002,7439"/>
+        </g>
+      </g>
+    </g>
+  </svg>
+
+  <span>WhatsApp Channel</span>
+</a>
+
+<a href="https://shoppanel.nukk.my.id" target="_blank" class="extraBtn shop-panel">
+
+  <svg width="20" height="20" viewBox="0 0 905.119 905.119" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <g>
+        <path d="M286.364,295.622c45.759,3.359,83.48,35.367,95.401,78.183c0.768,2.76,3.248,4.69,6.113,4.69h82.465
+        c4.536,0,8.322,3.463,8.727,7.98l36.914,412.411c0.404,4.518,4.191,7.98,8.728,7.98h320.297c5.146,0,9.186-4.416,8.727-9.543
+        l-60.46-675.62c-0.403-4.518-4.189-7.981-8.727-7.981H662.472c-2.543,0-4.65-1.957-4.854-4.492
+        C652.689,48.103,601.657,0,539.265,0c-62.393,0-113.417,48.103-118.352,109.232c-0.205,2.535-2.312,4.491-4.854,4.491H304.332
+        c-4.536,0-8.322,3.462-8.728,7.98l-14.97,167.159C280.325,292.32,282.902,295.368,286.364,295.622z M539.274,20.359
+        c50.83,0,92.679,38.721,97.859,88.207c0.288,2.751-1.841,5.158-4.607,5.158H446.021c-2.766,0-4.895-2.407-4.606-5.158
+        C446.595,59.08,488.444,20.359,539.274,20.359z"/>
+        <path d="M63.479,905.119H490.92c7.127,0,12.718-6.113,12.083-13.211l-43.231-483.012c-0.56-6.256-5.802-11.05-12.083-11.05
+        h-81.631c-3.188,0-5.884-2.394-6.223-5.563c-4.677-43.643-41.517-77.664-86.414-77.664c-44.89,0-81.737,34.013-86.415,77.664
+        c-0.34,3.17-3.035,5.563-6.223,5.563h-74.072c-6.281,0-11.523,4.794-12.083,11.05L51.397,891.908
+        C50.761,899.006,56.353,905.119,63.479,905.119z"/>
+      </g>
+    </g>
+  </svg>
+
+  <span>Website Shop</span>
+</a>
+
+</div>
+
+<div id="processBox" class="statusBox hidden">
+  Sedang membuat qris...
+</div>
+
+<div id="qrSection" class="hidden">
+
+  <div class="qr-box">
+    <div id="qrcode"></div>
+  </div>
+
+  <div class="detail">
+    <p>Nominal : <b id="nominal"></b></p>
+    <p>Fee : <b id="fee"></b></p>
+    <p>Total : <b id="total"></b></p>
+    <p>Expired : <b id="expired"></b></p>
+  </div>
+
+  <div id="statusBox" class="statusBox status-waiting">
+    Belum terbayar
+  </div>
+
+<button onclick="cancelPayment()" id="cancelBtn" class="cancel hidden btn-with-icon">
+  
+  <svg width="18" height="18" viewBox="0 0 492 492" fill="white" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <g>
+        <path d="M484.088,292.5c-5.1-5.132-11.968-8.08-19.156-8.08H330.588c-14.832,0-26.864,12.308-26.864,27.132v22.788
+          c0,7.16,2.784,13.908,7.88,19c5.088,5.092,11.836,7.9,18.992,7.9l39.088,0.008c-32.072,34.344-76.7,53.884-123.708,53.884
+          c-93.256,0-169.132-75.876-169.132-169.132S152.716,76.868,245.972,76.868c69.824,0,133.388,43.836,158.172,109.084
+          c5.636,14.82,20.076,24.784,35.924,24.784c4.66,0,9.248-0.852,13.636-2.52c19.808-7.52,29.796-29.76,22.268-49.568
+          C439.932,63.772,347.504,0.024,245.976,0.024C110.344,0.024,0,110.372,0,246c0,135.632,110.184,245.976,245.816,245.976
+          c62.608,0,123.232-24.64,169.336-67.9v21.796c0,14.832,12.392,26.824,27.22,26.824h22.792c14.828,0,26.836-11.992,26.836-26.824
+          V311.648C492,304.468,489.204,297.584,484.088,292.5z"/>
+      </g>
+    </g>
+    <g>
+      <g>
+        <path d="M337.844,161.78l-11.068-11.068c-2.86-2.86-6.676-4.432-10.744-4.432s-7.884,1.576-10.736,4.432l-62.972,62.976
+          l-63.14-63.14c-2.856-2.856-6.672-4.432-10.736-4.432c-4.064,0-7.88,1.58-10.74,4.432l-11.072,11.072
+          c-2.86,2.86-4.436,6.672-4.436,10.744c0,4.068,1.576,7.88,4.436,10.736l63.136,63.14L146.8,309.216
+          c-2.86,2.86-4.436,6.676-4.436,10.74c0,4.064,1.576,7.884,4.436,10.736l11.072,11.076c2.96,2.96,6.848,4.44,10.74,4.44
+          c3.884,0,7.772-1.48,10.736-4.44l63-62.98L280.68,317.1v-5.54c0-16.22,7.784-30.612,19.8-39.744l-25.588-25.584l62.952-62.972
+          C343.764,177.34,343.764,167.7,337.844,161.78z"/>
+      </g>
+    </g>
+  </svg>
+
+  <span>Batalkan</span>
+</button>
+
+</div>
+
+</div>
+
+<script>
+const API = "https://qrkasir.nuxoffc.workers.dev";
+
+let currentOrderId = null;
+let checkInterval = null;
+
+function rupiah(x){
+  return "Rp " + Number(x).toLocaleString("id-ID");
+}
+
+function saveTransaction(data){
+  localStorage.setItem("qris_data", JSON.stringify(data));
+}
+
+function loadTransaction(){
+  const data = localStorage.getItem("qris_data");
+  return data ? JSON.parse(data) : null;
+}
+
+function clearTransaction(){
+  localStorage.removeItem("qris_data");
+}
+
+function restoreUI(data){
+  currentOrderId = data.order_id;
+
+  document.getElementById("extraBox").classList.add("hidden");
+  document.getElementById("inputBox").classList.add("hidden");
+  document.getElementById("qrSection").classList.remove("hidden");
+  document.getElementById("cancelBtn").classList.remove("hidden");
+
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: data.payment_number,
+    width: 240,
+    height: 240
+  });
+
+  document.getElementById("nominal").innerText = rupiah(data.amount);
+  document.getElementById("fee").innerText = rupiah(data.fee);
+  document.getElementById("total").innerText = rupiah(data.total_payment);
+  document.getElementById("expired").innerText =
+    new Date(data.expired_at).toLocaleString("id-ID");
+
+  const statusBox = document.getElementById("statusBox");
+  statusBox.innerText = "Belum terbayar";
+  statusBox.className = "statusBox status-waiting";
+
+  checkStatus(data.amount, data.order_id);
+}
+
+async function createQRIS(){
+  const amount = Number(document.getElementById("amount").value);
+  const processBox = document.getElementById("processBox");
+
+  if(!amount){
+    showToast("Isi nominal terlebih dahulu", "error");
+    return;
+  }
+
+  if(amount < 1000){
+    showToast("Minimal Rp 1.000", "error");
+    return;
+  }
+
+  processBox.classList.remove("hidden");
+
+  const res = await fetch(API+"/create-qris",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({amount})
+  });
+
+  const result = await res.json();
+
+  processBox.classList.add("hidden");
+
+  if(!result.success){
+    showToast(result.message || "Gagal membuat qris", "error");
+    return;
+  }
+
+  const pay = result.data;
+
+  saveTransaction(pay);
+  restoreUI(pay);
+
+  showToast("qris berhasil dibuat", "success");
+}
+
+function checkStatus(amount, order_id){
+  if(checkInterval) clearInterval(checkInterval);
+
+  checkInterval = setInterval(async()=>{
+
+    const res = await fetch(`${API}/check-status?amount=${amount}&order_id=${order_id}`);
+    const data = await res.json();
+
+    if(data.status === "success"){
+      const statusBox = document.getElementById("statusBox");
+      statusBox.innerText = "Berhasil";
+      statusBox.className = "statusBox status-success";
+
+      document.getElementById("cancelBtn").classList.add("hidden");
+
+      showToast("Pembayaran berhasil", "success");
+
+      clearInterval(checkInterval);
+      clearTransaction();
+
+      setTimeout(() => resetToInput(), 2000);
+    }
+
+    if(data.status === "expired"){
+      const statusBox = document.getElementById("statusBox");
+      statusBox.innerText = "Expired";
+      statusBox.className = "statusBox status-expired";
+
+      document.getElementById("cancelBtn").classList.add("hidden");
+
+      showToast("qris sudah expired", "error");
+
+      clearInterval(checkInterval);
+      clearTransaction();
+
+      setTimeout(() => resetToInput(), 2000);
+    }
+
+  }, 5000);
+}
+
+async function cancelPayment() {
+  if (checkInterval) clearInterval(checkInterval);
+
+  if (currentOrderId) {
+    await fetch(API + "/cancel-qris", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: currentOrderId })
+    });
+  }
+
+  clearTransaction();
+
+  const statusBox = document.getElementById("statusBox");
+  statusBox.innerText = "Dibatalkan";
+  statusBox.className = "statusBox status-cancel";
+
+  document.getElementById("cancelBtn").classList.add("hidden");
+
+  currentOrderId = null;
+
+  showToast("Transaksi dibatalkan", "info");
+
+  setTimeout(() => resetToInput(), 1200);
+}
+
+window.onload = () => {
+  const data = loadTransaction();
+  if(data) restoreUI(data);
+};
+
+function showToast(message, type = "info") {
+  const container = document.getElementById("toastContainer");
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerText = message;
+
+  container.appendChild(toast);
+
+  setTimeout(() => toast.classList.add("show"), 10);
+
+  function removeToast() {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(100%)";
+    setTimeout(() => toast.remove(), 300);
+  }
+
+  setTimeout(removeToast, 3000);
+}
+
+/* ✅ FIX UTAMA DI SINI */
+function openHelp(){
+  const overlay = document.getElementById("helpOverlay");
+  overlay.classList.remove("hidden");
+  overlay.classList.add("show");
+}
+
+function closeHelp(){
+  const overlay = document.getElementById("helpOverlay");
+  overlay.classList.remove("show");
+  overlay.classList.add("hidden");
+}
+
+function resetToInput(){
+  document.getElementById("extraBox").classList.remove("hidden");
+  document.getElementById("inputBox").classList.remove("hidden");
+  document.getElementById("qrSection").classList.add("hidden");
+  document.getElementById("cancelBtn").classList.add("hidden");
+  currentOrderId = null;
+
+  if(checkInterval) clearInterval(checkInterval);
+}
+
+let dotCount = 0;
+
+setInterval(() => {
+  const dots = document.getElementById("dots");
+  if (!dots) return;
+
+  dotCount = (dotCount + 1) % 4;
+  dots.innerText = ".".repeat(dotCount || 1);
+}, 500);
+
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    const loader = document.getElementById("loadingScreen");
+    const main = document.querySelector(".card");
+
+    loader.classList.add("fade-out");
+
+    setTimeout(() => {
+      loader.style.display = "none";
+
+      main.style.transform = "translateY(40px)";
+      main.style.opacity = "0";
+
+      setTimeout(() => {
+        main.style.transition = "all 0.8s ease";
+        main.style.transform = "translateY(0)";
+        main.style.opacity = "1";
+      }, 100);
+
+    }, 800);
+
+  }, 4000);
+});
+</script>
+
+</body>
+</html>
